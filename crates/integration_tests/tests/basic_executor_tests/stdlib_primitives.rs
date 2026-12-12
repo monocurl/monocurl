@@ -423,3 +423,21 @@ fn test_vector_double_headed_via_native_accepts_flag() {
     );
     r.assert_int(1);
 }
+
+#[test]
+fn test_typst_takes_text_and_math_font_families() {
+    let r = run_with_stdlib(
+        r#"mesh m = Typst("Area $pi r^2$", 1, "Libertinus Serif", "IBM Plex Mono")"#,
+        &["mesh"],
+    );
+    r.assert_ok();
+}
+
+#[test]
+fn test_typst_unknown_font_family_is_reported() {
+    let r = run_with_stdlib(
+        r#"mesh m = Typst("hi", 1, "No Such Font Anywhere")"#,
+        &["mesh"],
+    );
+    r.assert_error("unknown font family");
+}

@@ -19,7 +19,7 @@ use crate::{
     backend, cache,
     config::backend_config,
     document::{self, SpanMarker},
-    types::{BackendKind, LatexBackendConfig, RenderQuality, RenderedOutput},
+    types::{BackendKind, LatexBackendConfig, RenderQuality, RenderedOutput, TypstFonts},
 };
 
 const SVG_TEXT_FONT_SIZE: f32 = 1000.0;
@@ -166,7 +166,31 @@ pub fn render_latex_with_quality(
 }
 
 pub fn render_typst(markup: &str, scale: f32) -> Result<Vec<Arc<Mesh>>> {
-    render_typst_with_quality(markup, scale, RenderQuality::Normal)
+    render_typst_with_quality(markup, scale, TypstFonts::default(), RenderQuality::Normal)
+}
+
+/// `#set` / `#show` lines for the requested families. Names are quoted Typst
+/// strings, so anything that would break the literal is rejected up front.
+#[cfg(not(target_arch = "wasm32"))]
+fn typst_font_preamble(fonts: TypstFonts<'_>) -> Result<String> {
+    let literal = |family: &str| -> Result<String> {
+        if family.trim().is_empty() || family.contains(['"', '\\', '\n']) {
+            bail!("invalid font family name {family:?}");
+        }
+        Ok(format!("\"{family}\""))
+    };
+
+    let mut preamble = String::new();
+    if let Some(text) = fonts.text {
+        preamble.push_str(&format!("#set text(font: {})\n", literal(text)?));
+    }
+    if let Some(math) = fonts.math {
+        preamble.push_str(&format!(
+            "#show math.equation: set text(font: {})\n",
+            literal(math)?
+        ));
+    }
+    Ok(preamble)
 }
 
 /// Render Typst markup to mesh geometry (native/desktop only).
@@ -181,6 +205,7 @@ pub fn render_typst(markup: &str, scale: f32) -> Result<Vec<Arc<Mesh>>> {
 pub fn render_typst_with_quality(
     markup: &str,
     scale: f32,
+    fonts: TypstFonts<'_>,
     quality: RenderQuality,
 ) -> Result<Vec<Arc<Mesh>>> {
     validate_scale(scale)?;
@@ -191,7 +216,11 @@ pub fn render_typst_with_quality(
     }
 
     let marker_spans = indexed_marker_spans(&tagged.spans);
-    let source = document::apply_typst_text_tag_markers(&tagged.source, &marker_spans)?;
+    let source = format!(
+        "{}{}",
+        typst_font_preamble(fonts)?,
+        document::apply_typst_text_tag_markers(&tagged.source, &marker_spans)?
+    );
 
     let output = cache::render_cached(
         BackendKind::Typst,
@@ -211,6 +240,7 @@ pub fn render_typst_with_quality(
 pub fn render_typst_with_quality(
     _markup: &str,
     _scale: f32,
+    _fonts: TypstFonts<'_>,
     _quality: RenderQuality,
 ) -> Result<Vec<Arc<Mesh>>> {
     bail!("Typst is not supported by the browser text backend; use Tex(...) or Text(...) instead")
@@ -1003,6 +1033,54 @@ mod tests {
 
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
+    fn typst_text_and_math_fonts_take_effect() {
+        let default = render_typst("Area $pi r^2$", 1.0).unwrap();
+        let mixed = render_typst_with_quality(
+            "Area $pi r^2$",
+            1.0,
+            TypstFonts {
+                text: Some("Libertinus Serif"),
+                math: Some("IBM Plex Mono"),
+            },
+            RenderQuality::Normal,
+        )
+        .unwrap();
+        assert_ne!(mesh_bounds(&default).unwrap(), mesh_bounds(&mixed).unwrap(),);
+    }
+
+    #[test]
+    fn typst_unknown_font_family_is_an_error() {
+        let err = render_typst_with_quality(
+            "hello",
+            1.0,
+            TypstFonts {
+                text: Some("No Such Font Anywhere"),
+                math: None,
+            },
+            RenderQuality::Normal,
+        )
+        .unwrap_err();
+        assert!(
+            format!("{err:#}").contains("unknown font family"),
+            "{err:#}"
+        );
+    }
+
+    #[test]
+    fn typst_font_name_cannot_break_the_literal() {
+        let err = render_typst_with_quality(
+            "hello",
+            1.0,
+            TypstFonts {
+                text: Some("Bad\"Name"),
+                math: None,
+            },
+            RenderQuality::Normal,
+        );
+        assert!(err.is_err());
+    }
+
+    #[test]
     fn typst_hello_has_consistent_topology_and_reasonable_scale() {
         let typst = render_typst("hello", 1.0).unwrap();
         assert!(!typst.is_empty());
@@ -1178,4 +1256,19 @@ mod tests {
             LatexDocumentStyle::BundledUnicode,
         );
     }
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn typst_resolves_installed_system_font_families() {
+    let meshes = render_typst_with_quality(
+        "Hi",
+        1.0,
+        TypstFonts {
+            text: Some("Arial"),
+            math: Some("Menlo"),
+        },
+        RenderQuality::Normal,
+    );
+    assert!(meshes.is_ok(), "{:#}", meshes.unwrap_err());
 }

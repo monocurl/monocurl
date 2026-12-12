@@ -598,7 +598,7 @@ let Latex = |latex, scale = 1, additional_preamble = ""| __monocurl__native__ mk
 ## [overview]
 ## Typst markup and math compiled into mesh geometry (desktop only).
 ## [description]
-## `content` is compiled by the bundled Typst engine, rendered to SVG, and converted to contours, so `Write`, `Fade`, `TagTrans`, `tag_filter`, and every styling operator behave exactly as they do for `Tex`. The page is shrink-wrapped (`auto` size, zero margin, transparent fill) so the geometry is cropped to the ink. Bundled fonts cover the Typst defaults: New Computer Modern for math, Libertinus Serif for text, DejaVu Sans Mono for code.
+## `content` is compiled by the bundled Typst engine, rendered to SVG, and converted to contours, so `Write`, `Fade`, `TagTrans`, `tag_filter`, and every styling operator behave exactly as they do for `Tex`. The page is shrink-wrapped (`auto` size, zero margin, transparent fill) so the geometry is cropped to the ink. Bundled fonts cover the Typst defaults: New Computer Modern for math, Libertinus Serif for text, DejaVu Sans Mono for code. Any font installed on the system can be named by family through `text_font` and `math_font`; text and math share one layout, so their baselines line up without manual offsets. An unknown family name is an error.
 ##
 ## Reach for `Typst` over `Tex` when you want Typst's lighter math syntax (`sum_(i=1)^n`, `mat(1, 0; 0, 1)`, `cases(...)`) or its prose markup (`= Heading`, `*bold*`, `_italic_`). Math lives in `$...$`; `$ x $` with surrounding spaces is display style, `$x$` is inline. `Typst` is **not available in web runtimes** -- a browser scene must use `Tex` or `Text`. `#import`, Typst packages, and file reads are not available to inline snippets.
 ##
@@ -612,6 +612,8 @@ let Latex = |latex, scale = 1, additional_preamble = ""| __monocurl__native__ mk
 ## [parameters]
 ## content: a Typst source string, or a list of string / `text_tag{...}` fragments
 ## scale: text height in scene units; `Typst("$x^2$")` at scale 1 is close to `Tex("x^2")` at scale 1
+## text_font: optional font family for body text, e.g. `"Fira Sans"`; nil keeps the Typst default
+## math_font: optional font family for math, e.g. `"Fira Math"`; nil keeps the Typst default
 ## [example]
 ## ```mcl image
 ## # `%n%n` is a paragraph break; a Monocurl string cannot contain a real newline
@@ -632,7 +634,12 @@ let Latex = |latex, scale = 1, additional_preamble = ""| __monocurl__native__ mk
 ## # Typst math shines on dense notation
 ## mesh series = center{ORIGIN} Typst("$ sum_(k=1)^n k = (n(n+1)) / 2 $", 1)
 ## ```
-let Typst = |content, scale = 1| __monocurl__native__ mk_typst(content, scale)
+## [example]
+## ```mcl image
+## # text and math in different families, sharing one baseline
+## mesh mixed = center{ORIGIN} Typst("Area $pi r^2$ and $sum_(i=1)^n i$", 0.8, "Libertinus Serif", "IBM Plex Mono")
+## ```
+let Typst = |content, scale = 1, text_font = nil, math_font = nil| __monocurl__native__ mk_typst(content, scale, text_font, math_font)
 
 ## [options]
 ## important: true
