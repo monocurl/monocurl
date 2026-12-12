@@ -41,6 +41,13 @@ impl SystemBackendStatus {
     }
 }
 
+/// Font families for a Typst document. `None` keeps the Typst default.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct TypstFonts<'a> {
+    pub text: Option<&'a str>,
+    pub math: Option<&'a str>,
+}
+
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub enum RenderQuality {
     Normal,

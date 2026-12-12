@@ -343,4 +343,22 @@ fn test_exec_string_subscript() {
     r.assert_string("b");
 }
 
+#[test]
+fn test_exec_long_string_is_raw_and_multiline() {
+    let r = run("let x = [=[a \"q\" %n ]x ]]\nb]=]");
+    r.assert_string("a \"q\" %n ]x ]]\nb");
+}
+
+#[test]
+fn test_exec_long_string_level_must_match_closer() {
+    let r = run("let x = [==[a]=]b]==]");
+    r.assert_string("a]=]b");
+}
+
+#[test]
+fn test_exec_long_string_drops_leading_newline() {
+    let r = run("let x = [=[\nhello]=]");
+    r.assert_string("hello");
+}
+
 // -- variables --

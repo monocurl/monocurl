@@ -4,7 +4,8 @@ use structs::{
     text::{Count8, Span8},
 };
 
-// upholds the contract that '\n' is a universal separator
+// tokens never span lines except long strings; consumers that relex incrementally
+// must fall back to a full relex when long strings may be present
 pub struct Lexer<I>
 where
     I: Iterator<Item = char>,
@@ -185,6 +186,41 @@ where
         (token, self.byte_count - start)
     }
 
+    // `[` already consumed; `=` is never valid after `[` so it is claimed for long strings.
+    // level-0 `[[` stays a list opener since it is ambiguous with nested lists
+    fn lex_long_string(&mut self) -> (Token, Count8) {
+        let start = self.byte_count - 1; // -1 for the opening [
+        let mut level = 0;
+        while self.advance_if('=') {
+            level += 1;
+        }
+        if !self.advance_if('[') {
+            return (Token::Illegal, self.byte_count - start);
+        }
+
+        self.advance_if('\n');
+
+        // closing bracket is `]` + level `=` + `]`, tracked as a small automaton so
+        // only one character of lookahead is needed regardless of level
+        let mut candidate = false;
+        let mut equals = 0;
+        while let Some(ch) = self.advance() {
+            match ch {
+                ']' => {
+                    if candidate && equals == level {
+                        break;
+                    }
+                    candidate = true;
+                    equals = 0;
+                }
+                '=' if candidate => equals += 1,
+                _ => candidate = false,
+            }
+        }
+
+        (Token::StringLiteral, self.byte_count - start)
+    }
+
     fn lex_string(&mut self) -> (Token, Count8) {
         let start = self.byte_count - 1; // -1 for the opening "
         loop {
@@ -295,7 +331,12 @@ where
             '&' => Token::Reference,
             '(' => Token::LParen,
             ')' => Token::RParen,
-            '[' => Token::LBracket,
+            '[' => {
+                if self.peek() == Some('=') {
+                    return Some(self.lex_long_string());
+                }
+                Token::LBracket
+            }
             ']' => Token::RBracket,
             '{' => Token::LFlower,
             '}' => Token::RFlower,
@@ -344,6 +385,22 @@ mod tests {
 
         assert_eq!(tokens[0].0, Token::StringLiteral);
         assert_eq!(tokens[0].1, input.len());
+    }
+
+    #[test]
+    fn test_long_string_literal() {
+        let input = "[==[a]=]b\n]==]";
+        let tokens: Vec<(Token, Count8)> = Lexer::new(input.chars()).collect();
+
+        assert_eq!(tokens, vec![(Token::StringLiteral, input.len())]);
+    }
+
+    #[test]
+    fn test_double_bracket_stays_list() {
+        let tokens: Vec<Token> = Lexer::new("[[1]]".chars()).map(|t| t.0).collect();
+
+        assert_eq!(tokens[0], Token::LBracket);
+        assert_eq!(tokens[1], Token::LBracket);
     }
 
     #[test]

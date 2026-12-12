@@ -2,6 +2,27 @@ use super::*;
 
 impl SectionParser {
     pub(super) fn decode_string_literal(string: &str) -> std::result::Result<String, &'static str> {
+        if string.starts_with('[') {
+            Self::decode_long_string_literal(string)
+        } else {
+            Self::decode_quoted_string_literal(string)
+        }
+    }
+
+    // [=*[ ... ]=*] with matching level; no escapes, a newline right after the opener is dropped
+    fn decode_long_string_literal(string: &str) -> std::result::Result<String, &'static str> {
+        let level = string[1..].bytes().take_while(|&b| b == b'=').count();
+        let opener = level + 2;
+        let closer = format!("]{}]", "=".repeat(level));
+
+        let body = string
+            .get(opener..)
+            .and_then(|rest| rest.strip_suffix(closer.as_str()))
+            .ok_or("Malformed string literal")?;
+        Ok(body.strip_prefix('\n').unwrap_or(body).to_owned())
+    }
+
+    fn decode_quoted_string_literal(string: &str) -> std::result::Result<String, &'static str> {
         let mut build = String::new();
         let mut it = string.chars();
         if it.next() != Some('"') {

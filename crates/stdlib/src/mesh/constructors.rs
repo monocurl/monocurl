@@ -1530,12 +1530,19 @@ pub fn mk_typst(_executor: &mut Executor, _stack_idx: usize) -> Result<Value, Ex
 #[cfg(not(target_arch = "wasm32"))]
 #[stdlib_func]
 pub async fn mk_typst(executor: &mut Executor, stack_idx: usize) -> Result<Value, ExecutorError> {
-    let markup = read_string(executor, stack_idx, -2, "content").await?;
-    let scale = read_text_scale(executor, stack_idx, -1, "scale")?;
-    let meshes = text::render_typst_with_quality(&markup, scale, text_render_quality(executor))
-        .map_err(|error| {
-            ExecutorError::invalid_invocation(format!("typst render failed: {error:#}"))
-        })?;
+    let markup = read_string(executor, stack_idx, -4, "content").await?;
+    let scale = read_text_scale(executor, stack_idx, -3, "scale")?;
+    let text_font = read_optional_string(executor, stack_idx, -2, "text_font")?;
+    let math_font = read_optional_string(executor, stack_idx, -1, "math_font")?;
+    let fonts = text::TypstFonts {
+        text: text_font.as_deref(),
+        math: math_font.as_deref(),
+    };
+    let meshes =
+        text::render_typst_with_quality(&markup, scale, fonts, text_render_quality(executor))
+            .map_err(|error| {
+                ExecutorError::invalid_invocation(format!("typst render failed: {error:#}"))
+            })?;
     Ok(mesh_list_value(meshes))
 }
 

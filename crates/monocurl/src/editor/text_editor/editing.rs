@@ -37,23 +37,6 @@ impl TextEditor {
         new_text: &str,
         cx: &App,
     ) -> Option<(Span8, String)> {
-        fn in_literal(s: &str) -> bool {
-            let escape = '%';
-            let mut in_string = false;
-            let mut prev_was_escape = false;
-            for ch in s.chars() {
-                if ch == escape {
-                    prev_was_escape = true;
-                    continue;
-                }
-
-                if ch == '"' && !prev_was_escape {
-                    in_string = !in_string;
-                }
-                prev_was_escape = false;
-            }
-            in_string
-        }
         fn in_lambda_definition(s: &str) -> bool {
             s.chars().filter(|&c| c == '|').count() % 2 == 1
         }
@@ -82,8 +65,12 @@ impl TextEditor {
                         row: line.row,
                         col: 0,
                     });
-                    let line_content = self.state.read(cx).read(start_of_line..del.start);
-                    if in_literal(&line_content) {
+                    let line_content = state.read(start_of_line..del.start);
+                    // `[=` is never valid on its own, so `[` there opens a long string
+                    if ch == '[' && state.read(del.start.saturating_sub(1)..del.start) == "=" {
+                        return None;
+                    }
+                    if in_string_literal(&state.read(0..del.start)) {
                         if ch == '"' || ch == '\'' {
                             return handle_closing();
                         }
@@ -597,5 +584,69 @@ impl TextEditor {
         self.reset_cursor_blink(cx);
         self.undo_group_boundary(cx);
         self.state.update(cx, |state, cx| state.end_transaction(cx));
+    }
+}
+
+// whether the end of `prefix` lies inside a quoted or long string
+fn in_string_literal(prefix: &str) -> bool {
+    let chars: Vec<char> = prefix.chars().collect();
+    let mut in_quoted = false;
+    let mut i = 0;
+    while i < chars.len() {
+        if in_quoted {
+            match chars[i] {
+                '%' if chars.get(i + 1).is_some_and(|&c| c != '\n') => i += 1,
+                '"' | '\n' => in_quoted = false,
+                _ => {}
+            }
+        } else if chars[i] == '"' {
+            in_quoted = true;
+        } else if chars[i] == '[' {
+            let level = chars[i + 1..].iter().take_while(|&&c| c == '=').count();
+            if level > 0 && chars.get(i + 1 + level) == Some(&'[') {
+                match find_long_string_close(&chars, i + level + 2, level) {
+                    Some(end) => i = end,
+                    None => return true,
+                }
+                continue;
+            }
+        }
+        i += 1;
+    }
+    in_quoted
+}
+
+// index just past the closing `]` + level `=` + `]`
+fn find_long_string_close(chars: &[char], from: usize, level: usize) -> Option<usize> {
+    (from..chars.len()).find_map(|j| {
+        let closes = chars[j] == ']'
+            && chars.get(j + 1..j + 1 + level)?.iter().all(|&c| c == '=')
+            && chars.get(j + 1 + level) == Some(&']');
+        closes.then_some(j + level + 2)
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::in_string_literal;
+
+    #[test]
+    fn quoted_string_state() {
+        assert!(in_string_literal("x = \"abc"));
+        assert!(!in_string_literal("x = \"abc\""));
+        assert!(in_string_literal("\"a%\""));
+        assert!(!in_string_literal("\"abc\n"));
+        assert!(!in_string_literal("[1, 2]"));
+    }
+
+    #[test]
+    fn long_string_state() {
+        assert!(in_string_literal("[=[\nabc"));
+        assert!(!in_string_literal("[=[\nabc]=]"));
+        assert!(in_string_literal("[=[a]==]"));
+        assert!(in_string_literal("[==[a]=]b"));
+        assert!(!in_string_literal("[==[a]=]b]==]"));
+        assert!(!in_string_literal("[[1], [2]]"));
+        assert!(!in_string_literal("[=[a]=] \"x\""));
     }
 }

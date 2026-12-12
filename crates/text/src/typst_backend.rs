@@ -14,13 +14,14 @@ use std::{
 
 use anyhow::{Result, anyhow, bail};
 use typst::{
-    diag::{FileError, FileResult},
+    diag::{FileError, FileResult, Warned},
     foundations::Bytes,
     layout::Abs,
     syntax::{FileId, Source},
 };
 use typst_as_lib::{
     TypstEngine, TypstTemplateCollection, conversions::IntoFileId, file_resolver::FileResolver,
+    typst_kit_options::TypstKitFontOptions,
 };
 use typst_layout::PagedDocument;
 use typst_svg::SvgOptions;
@@ -120,7 +121,9 @@ fn shared_engine() -> &'static SharedEngine {
     static ENGINE: OnceLock<SharedEngine> = OnceLock::new();
     ENGINE.get_or_init(|| {
         let main_id = MAIN_PATH.into_file_id();
-        let mut builder = TypstEngine::builder().fonts(bundled_fonts());
+        let mut builder = TypstEngine::builder()
+            .fonts(bundled_fonts())
+            .search_fonts_with(TypstKitFontOptions::default());
         builder.comemo_evict_max_age(Some(30));
         let engine = builder
             .add_file_resolver(CurrentSourceResolver { main_id })
@@ -140,11 +143,15 @@ pub fn render_typst_svg(markup: &str) -> Result<String> {
     let _guard: MutexGuard<'_, ()> = TYPST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     *CURRENT_SOURCE.lock().unwrap_or_else(|e| e.into_inner()) = source;
 
-    let doc: PagedDocument = shared
-        .engine
-        .compile(shared.main_id)
-        .output
-        .map_err(|error| anyhow!("typst compilation failed: {error}"))?;
+    let Warned { output, warnings } = shared.engine.compile(shared.main_id);
+    if let Some(warning) = warnings
+        .iter()
+        .find(|warning| warning.message.starts_with("unknown font family"))
+    {
+        bail!("{}", warning.message);
+    }
+    let doc: PagedDocument =
+        output.map_err(|error| anyhow!("typst compilation failed: {error}"))?;
 
     if doc.pages().is_empty() {
         bail!("typst produced no pages");
@@ -155,4 +162,19 @@ pub fn render_typst_svg(markup: &str) -> Result<String> {
         &SvgOptions::default(),
         Abs::zero(),
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::render_typst_svg;
+
+    #[test]
+    fn math_font_can_differ_from_text_font_in_one_document() {
+        let plain = render_typst_svg("#set text(font: \"Libertinus Serif\")\nHi $a^2$").unwrap();
+        let mixed = render_typst_svg(
+            "#set text(font: \"Libertinus Serif\")\n#show math.equation: set text(font: \"IBM Plex Mono\")\nHi $a^2$",
+        )
+        .unwrap();
+        assert_ne!(plain, mixed);
+    }
 }
