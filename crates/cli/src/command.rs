@@ -59,6 +59,7 @@ pub(crate) enum HelpTopic {
     Image,
     Video,
     Transcript,
+    Live,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -100,6 +101,8 @@ impl ResolutionPreset {
 pub(crate) enum CliAction {
     Help(HelpTopic),
     Run(CliCommand),
+    /// `monocurl live ...`, parsed by `live.rs`
+    Live(Vec<std::ffi::OsString>),
 }
 
 #[derive(Clone, Debug, PartialEq)]

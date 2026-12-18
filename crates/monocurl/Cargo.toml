@@ -46,6 +46,7 @@ serde.workspace = true
 serde_json.workspace = true
 schemars.workspace = true
 sha2.workspace = true
+live_protocol.workspace = true
 reqwest.workspace = true
 semver.workspace = true
 tempfile.workspace = true

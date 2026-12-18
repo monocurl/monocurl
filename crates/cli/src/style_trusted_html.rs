@@ -51,7 +51,6 @@ fn style_trusted_html(source: &str, root_path: PathBuf) -> String {
     styled_source_html(source, &lex_rope, &analysis_rope)
 }
 
-
 fn styled_source_html(
     source: &str,
     lex_rope: &Rope<Attribute<Token>>,

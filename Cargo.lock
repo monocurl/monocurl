@@ -1241,9 +1241,11 @@ dependencies = [
  "executor",
  "exporter",
  "lexer",
+ "live_protocol",
  "log",
  "parser",
  "renderer",
+ "serde_json",
  "structs",
  "text",
  "ui_cli_shared",
@@ -4801,6 +4803,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "live_protocol"
+version = "0.3.4"
+dependencies = [
+ "anyhow",
+ "dirs 5.0.1",
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "lock_api"
 version = "0.4.14"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5076,6 +5089,7 @@ dependencies = [
  "gpui-ce",
  "image",
  "lexer",
+ "live_protocol",
  "log",
  "notify-debouncer-full",
  "open",

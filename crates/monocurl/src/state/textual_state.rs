@@ -352,6 +352,10 @@ pub struct TranscriptIndex {
 }
 
 impl TranscriptIndex {
+    pub fn sections(&self) -> &[Arc<SectionTranscript>] {
+        &self.sections
+    }
+
     pub fn entries_for_line(&self, row: usize) -> &[InlineTranscriptEntry] {
         self.by_line.get(&row).map(|v| v.as_slice()).unwrap_or(&[])
     }
@@ -387,6 +391,11 @@ pub struct TextualState {
     resolved_references: Vec<ResolvedReference>,
 
     version: usize,
+    /// the text version the latest runtime diagnostics were produced for
+    runtime_version: Option<usize>,
+    /// bumped whenever the text, diagnostics or transcript change; lets observers skip work
+    /// when only the cursor or layout moved
+    content_generation: u64,
 
     nested_transaction_count: usize,
     current_transaction: TransactionSummary,
@@ -505,6 +514,7 @@ impl TextualState {
         );
 
         self.version += 1;
+        self.content_generation += 1;
         self.current_transaction.text_changes.push((
             span,
             new_text.into(),
@@ -521,6 +531,14 @@ impl TextualState {
 
     pub fn version(&self) -> usize {
         self.version
+    }
+
+    pub fn runtime_version(&self) -> Option<usize> {
+        self.runtime_version
+    }
+
+    pub fn content_generation(&self) -> u64 {
+        self.content_generation
     }
 
     pub fn len(&self) -> Count8 {
@@ -972,6 +990,7 @@ impl TextualState {
         self.set_dirty_flags_on_diagnostics_change(&diagnostics, |d| d.is_compile_time());
         self.diagnostics
             .set_compile_time_diagnostics(diagnostics.into_iter());
+        self.content_generation += 1;
         true
     }
 
@@ -987,6 +1006,8 @@ impl TextualState {
         self.set_dirty_flags_on_diagnostics_change(&diagnostics, |d| d.is_runtime());
         self.diagnostics
             .set_runtime_diagnostics(diagnostics.into_iter());
+        self.runtime_version = Some(for_version);
+        self.content_generation += 1;
         true
     }
 
@@ -1062,6 +1083,7 @@ impl TextualState {
             sections: new_sections,
             by_line,
         };
+        self.content_generation += 1;
 
         // dirty all changed rows so reshape picks them up
         for row in &changed_rows {

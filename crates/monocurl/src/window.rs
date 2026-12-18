@@ -3,6 +3,7 @@ use gpui::*;
 use crate::{
     document_view::OpenDocument,
     home_view::HomeView,
+    live,
     state::window_state::{ActiveScreen, WindowState},
     theme::{FontSet, ThemeSettings},
 };
@@ -25,7 +26,17 @@ impl MonocurlWindow {
         let home = cx.new(|cx| HomeView::new(cx, state.clone()));
         #[cfg(not(target_os = "macos"))]
         let app_menu_bar = cx.new(|cx| AppMenuBar::new(cx));
-        cx.observe(&state, |_this, _, cx| cx.notify()).detach();
+        cx.observe(&state, |_this, state, cx| {
+            live::publish_open_documents(&state, cx);
+            cx.notify();
+        })
+        .detach();
+        live::publish_open_documents(&state, cx);
+        let command_state = state.clone();
+        cx.spawn_in(window, async move |this, cx| {
+            live::run_command_loop(command_state, this, cx).await;
+        })
+        .detach();
         cx.observe_window_bounds(window, |this, window, cx| {
             this.state.update(cx, |state, _| {
                 state.save_window_bounds(window);

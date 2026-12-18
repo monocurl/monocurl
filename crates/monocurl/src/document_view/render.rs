@@ -88,7 +88,7 @@ impl DocumentView {
 
         dirty.update(cx, |dirty, _| *dirty = false);
 
-        Self {
+        let view = Self {
             path,
             was_fullscreen_before_presenting: false,
             is_presenting: false,
@@ -100,6 +100,8 @@ impl DocumentView {
             window_state: window_state.clone(),
             state,
             services,
+            dirty,
+            live: Default::default(),
             navbar: cx.new(move |cx| Navbar::new(window_state, cx)),
             editor: editor.clone(),
             viewport: viewport.clone(),
@@ -109,7 +111,9 @@ impl DocumentView {
             export_cancel_flag: None,
             export_poll_task: None,
             focus_handle: cx.focus_handle(),
-        }
+        };
+        view.observe_for_live(cx);
+        view
     }
 
     fn render_export_overlay(&self, cx: &mut Context<Self>) -> Option<AnyElement> {

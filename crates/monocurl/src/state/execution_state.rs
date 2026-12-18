@@ -32,6 +32,8 @@ pub struct ExecutionState {
     pub slide_count: usize,
     pub transcript: Vec<Arc<SectionTranscript>>,
     pub is_loading: bool,
+    /// the executor's own loading flag from the latest snapshot, without the display delay
+    pub executor_loading: bool,
     loading_pending: bool,
     loading_nonce: u64,
 }
@@ -55,6 +57,7 @@ impl Default for ExecutionState {
             slide_count: 0,
             transcript: Vec::new(),
             is_loading: false,
+            executor_loading: false,
             loading_pending: false,
             loading_nonce: 0,
         }
@@ -79,6 +82,7 @@ impl ExecutionState {
 
     pub fn apply_snapshot(&mut self, snapshot: ExecutionSnapshot, cx: &mut Context<Self>) {
         self.apply_loading(snapshot.is_loading, cx);
+        self.executor_loading = snapshot.is_loading;
 
         let scene_updated =
             snapshot.background.is_some() || snapshot.camera.is_some() || snapshot.meshes.is_some();
