@@ -3,6 +3,7 @@
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import {
+  CallToolRequestSchema,
   ErrorCode,
   ListPromptsRequestSchema,
   ListResourceTemplatesRequestSchema,
@@ -12,14 +13,9 @@ import {
   ReadResourceRequestSchema,
 } from "@modelcontextprotocol/sdk/types.js";
 
-import {
-  listResources,
-  readResource,
-  SERVER_INSTRUCTIONS,
-  SERVER_NAME,
-  SERVER_TITLE,
-  SERVER_VERSION,
-} from "./resources.js";
+import { SERVER_INSTRUCTIONS, SERVER_NAME, SERVER_TITLE, SERVER_VERSION } from "./meta.js";
+import { listResources, readResource } from "./resources.js";
+import { callTool, listTools } from "./tools.js";
 
 const server = new Server(
   {
@@ -73,9 +69,13 @@ server.setRequestHandler(ListPromptsRequestSchema, async () => ({
 }));
 
 server.setRequestHandler(ListToolsRequestSchema, async () => ({
-  tools: [],
+  tools: listTools(),
   nextCursor: undefined,
 }));
+
+server.setRequestHandler(CallToolRequestSchema, async (request) =>
+  callTool(request.params.name, request.params.arguments ?? {}),
+);
 
 async function main(): Promise<void> {
   const transport = new StdioServerTransport();

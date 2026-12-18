@@ -1,14 +1,20 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.enigmurl/monocurl-mcp",
-  "title": "Monocurl MCP",
-  "description": "Docs for the Monocurl animation language, standard library, examples, and CLI usage.",
-  "version": "0.3.4",
+  "name": "io.github.monocurl/monocurl-mcp",
+  "title": "Monocurl",
+  "description": "Check, render and live-preview Monocurl math animations; language and stdlib docs.",
+  "version": "0.4.0",
+  "websiteUrl": "https://www.monocurl.com/learn/05-ai-development.html",
+  "repository": {
+    "url": "https://github.com/monocurl/monocurl",
+    "source": "github",
+    "subfolder": "packages/monocurl-mcp"
+  },
   "packages": [
     {
       "registryType": "npm",
       "identifier": "@enigmurl/monocurl-mcp",
-      "version": "0.3.4",
+      "version": "0.4.0",
       "transport": {
         "type": "stdio"
       }

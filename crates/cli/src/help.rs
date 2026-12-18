@@ -10,10 +10,11 @@ Monocurl v{version}
 
 Usage:
   monocurl
-  monocurl help [image|video|transcript]
+  monocurl help [image|video|transcript|live]
   monocurl image <scene path> [options]
   monocurl video <scene path> [options]
   monocurl transcript <scene path> [options]
+  monocurl live <command> ...
 
 Running `monocurl` with no arguments launches the desktop app. Running the same
 binary with arguments uses the CLI.
@@ -23,6 +24,7 @@ Commands:
   image                        export a still frame as PNG
   video                        export a full scene as MP4
   transcript                   seek a scene and print `print` output to stdout
+  live                         talk to a running desktop app (diagnostics, prints, playback)
 
 Global options:
   --system-latex               use latex and dvisvgm from PATH instead of bundled Tectonic
@@ -116,8 +118,45 @@ Options:
   -h, --help                   show this message
 "
         .into(),
+        HelpTopic::Live => LIVE_HELP.into(),
     }
 }
+
+pub(crate) const LIVE_HELP: &str = "\
+Usage:
+  monocurl live status
+  monocurl live diagnostics <path> [--wait] [--end] [--json]
+  monocurl live watch [--path <path>]... [--topic <topic>]...
+  monocurl live open <path> [--background]
+  monocurl live seek <path> <slide> [<seconds>]
+  monocurl live capture <path> [-o <png>] [--slide <n>] [--time <s>]
+  monocurl live call <method> [<json params>]
+
+Talks to a running Monocurl desktop app over its live bridge (a local socket the app
+opens at startup), so editors, language servers, scripts and agents can read the
+diagnostics, print output and playback state of open documents and drive the app.
+
+Commands:
+  status                       list running apps and their open documents
+  diagnostics                  print diagnostics as `path:line:col: severity: message`;
+                               --wait first waits until the app has picked up the file on
+                               disk and finished compiling and running it; --end runs the
+                               whole scene first (runtime errors only show for code the
+                               playhead has passed). exits 1 when there are errors
+  watch                        subscribe and print every notification as one JSON line;
+                               topics: documents, diagnostics, transcript, playback
+  open                         open a file in a tab (and switch to it unless --background)
+  seek                         move the playhead; slide 0 is the code before the first
+                               slide and 1 is the first slide; no seconds means its end
+  capture                      render a PNG of the live buffer (default: current playhead)
+  call                         send any protocol request and print the JSON result
+
+Options:
+  --pid <pid>                  talk to this app when several are running
+
+Set MONOCURL_LIVE=0 before starting the app to turn the bridge off. Protocol spec:
+https://github.com/monocurl/monocurl/blob/main/docs/live-protocol.md
+";
 
 #[cfg(test)]
 mod tests {

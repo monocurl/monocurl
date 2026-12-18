@@ -5,6 +5,7 @@ use command::CliAction;
 mod command;
 mod execute;
 mod help;
+mod live;
 mod parse;
 mod progress;
 mod style_trusted_html;
@@ -17,6 +18,13 @@ pub fn run(args: Vec<OsString>, version: &str) -> i32 {
             println!("{}", help::help_text(topic, version));
             0
         }
+        Ok(CliAction::Live(args)) => match live::run(args) {
+            Ok(code) => code,
+            Err(error) => {
+                eprintln!("error: {error:#}");
+                1
+            }
+        },
         Ok(CliAction::Run(command)) => {
             if let Err(error) = execute::run_command(command) {
                 eprintln!("error: {error:#}");

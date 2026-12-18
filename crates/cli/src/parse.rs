@@ -35,6 +35,7 @@ pub(crate) fn parse_cli(mut args: Vec<OsString>) -> Result<CliAction> {
         "image" => parse_image_command(&args[1..], use_system_latex),
         "video" => parse_video_command(&args[1..], use_system_latex),
         "transcript" => parse_transcript_command(&args[1..], use_system_latex),
+        "live" => Ok(CliAction::Live(args[1..].to_vec())),
         "__style_trusted_html" => parse_style_trusted_html_command(&args[1..]),
         other => bail!("unknown command `{other}`"),
     }
@@ -47,6 +48,7 @@ fn parse_help(args: &[OsString]) -> Result<CliAction> {
             "image" => Ok(CliAction::Help(HelpTopic::Image)),
             "video" => Ok(CliAction::Help(HelpTopic::Video)),
             "transcript" => Ok(CliAction::Help(HelpTopic::Transcript)),
+            "live" => Ok(CliAction::Help(HelpTopic::Live)),
             other => bail!("unknown help topic `{other}`"),
         },
         _ => bail!("help accepts at most one topic"),

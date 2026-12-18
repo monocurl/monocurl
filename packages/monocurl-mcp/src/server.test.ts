@@ -95,11 +95,14 @@ test("answers standard list probes during MCP startup", async () => {
     assert.deepEqual(tools.error, undefined);
     assert.deepEqual(prompts.error, undefined);
     assert.deepEqual(resources.error, undefined);
-    assert.deepEqual(tools.result?.tools, []);
+    assert.deepEqual(
+      (tools.result?.tools as { name: string }[]).map((tool) => tool.name),
+      ["app_status", "check_scene", "render_frame", "open_scene", "preview_text", "control_playback"],
+    );
     assert.deepEqual(prompts.result?.prompts, []);
     assert.equal(
       (resources.result?.resources as unknown[] | undefined)?.length,
-      17,
+      18,
     );
   } finally {
     child.kill();

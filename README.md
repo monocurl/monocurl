@@ -13,6 +13,7 @@ Monocurl is a programming language and desktop application for creating mathemat
 - Export scenes as still images or videos from the same executable.
 - Present scenes as slideshows with interactive parameters.
 - Use built-in geometry, graphing, text, LaTeX, animation, and camera utilities.
+- Work from any editor or AI agent: the running app shares its errors, `print` output and preview with other programs (see below).
 
 ## Gallery
 
@@ -41,6 +42,20 @@ slide "hello"
     play Fade(0.8)
 ```
 
+## Editors, Agents and Scripts
+
+The desktop app does not have to be where you type. While it runs it listens on a local socket
+(the *live bridge*), so other programs can show its compile and runtime errors and `print`
+output, push unsaved text to the live preview, seek, and capture frames.
+
+- **AI agents**: the MCP server gives Claude Code, Codex, Cursor and others the docs plus tools
+  to check and render scenes: `claude mcp add monocurl -- npx -y @enigmurl/monocurl-mcp`.
+  See [packages/monocurl-mcp](packages/monocurl-mcp/README.md).
+- **Editors and language servers**: subscribe to diagnostics over the
+  [live bridge protocol](docs/live-protocol.md) (newline-delimited JSON-RPC, LSP-style ranges).
+- **Shell**: `monocurl live diagnostics scene.mcs --end` prints `file:line:col: message`
+  errors; `monocurl live watch` streams every change as JSON; `monocurl help live` for more.
+
 ## Building
 
 Monocurl is a Rust workspace. The GUI currently targets macOS, Windows, and Linux.
@@ -51,12 +66,13 @@ See [BUILDING.md](BUILDING.md) for macOS, Linux, and Windows dependencies,
 cargo run --package monocurl
 ```
 
-The same binary also exposes CLI export commands, but these are somewhat WIP.
+The same binary also exposes CLI commands for exporting and for talking to a running app.
 
 ```sh
 monocurl image scene.mcs
 monocurl video scene.mcs
 monocurl transcript scene.mcs
+monocurl live status
 ```
 
 ## Discord

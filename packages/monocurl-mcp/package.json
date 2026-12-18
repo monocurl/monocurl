@@ -1,8 +1,8 @@
 {
   "name": "@enigmurl/monocurl-mcp",
-  "version": "0.3.4",
-  "mcpName": "io.github.enigmurl/monocurl-mcp",
-  "description": "Docs for the Monocurl animation language, standard library, examples, and CLI usage.",
+  "version": "0.4.0",
+  "mcpName": "io.github.monocurl/monocurl-mcp",
+  "description": "Monocurl for AI agents: check and render scenes, drive the live desktop app, and read the language docs.",
   "type": "module",
   "bin": {
     "monocurl-mcp": "dist/index.js"
@@ -14,9 +14,9 @@
   ],
   "scripts": {
     "sync:docs": "node scripts/sync-docs.mjs",
-    "build": "npm run check && esbuild src/index.ts --bundle --platform=node --format=esm --target=node20 --loader:.md=text --loader:.mcs=text --loader:.mcl=text --outfile=dist/index.js && esbuild src/resources.test.ts --bundle --platform=node --format=esm --target=node20 --loader:.md=text --loader:.mcs=text --loader:.mcl=text --outfile=dist/resources.test.js && esbuild src/server.test.ts --bundle --platform=node --format=esm --target=node20 --outfile=dist/server.test.js",
+    "build": "npm run check && node scripts/build.mjs",
     "check": "tsc -p tsconfig.json --noEmit",
-    "test": "npm run build && node --test dist/resources.test.js dist/server.test.js",
+    "test": "npm run build && node --test dist/resources.test.js dist/server.test.js dist/tools.test.js",
     "prepare:mcpb": "npm run build && mcpb validate manifest.json && mcpb pack . ../../dist/monocurl-mcp-node.mcpb"
   },
   "keywords": [
@@ -24,7 +24,9 @@
     "animation",
     "math",
     "mcp",
-    "documentation"
+    "mcp-server",
+    "manim",
+    "live-preview"
   ],
   "author": {
     "name": "enigmurl",
@@ -47,5 +49,8 @@
     "@types/node": "^22.10.0",
     "esbuild": "^0.28.0",
     "typescript": "^5.7.0"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

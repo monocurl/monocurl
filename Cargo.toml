@@ -13,6 +13,7 @@ members = [
   "crates/geo",
   "crates/libtess2",
   "crates/lexer",
+  "crates/live_protocol",
   "crates/parser",
   "crates/renderer",
   "crates/rust_scene",
@@ -103,6 +104,7 @@ exporter = { path = "crates/exporter" }
 geo = { path = "crates/geo" }
 text = { path = "crates/text" }
 lexer = { path = "crates/lexer" }
+live_protocol = { path = "crates/live_protocol" }
 libtess2 = { path = "crates/libtess2" }
 parser = { path = "crates/parser" }
 renderer = { path = "crates/renderer" }

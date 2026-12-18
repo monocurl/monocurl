@@ -40,7 +40,8 @@ impl Write for TeeWriter {
     }
 }
 
-pub fn initialize() -> Option<PathBuf> {
+/// `cli` keeps routine info lines off stderr so command output stays clean
+pub fn initialize(cli: bool) -> Option<PathBuf> {
     let log_path = log_path()?;
     if let Err(error) = rotate_logs(&log_path) {
         eprintln!("unable to rotate Monocurl logs: {error}");
@@ -60,7 +61,11 @@ pub fn initialize() -> Option<PathBuf> {
 
     let mut builder = env_logger::Builder::from_default_env();
     builder
-        .filter_level(log::LevelFilter::Info)
+        .filter_level(if cli {
+            log::LevelFilter::Warn
+        } else {
+            log::LevelFilter::Info
+        })
         .filter_module("cranelift_jit", log::LevelFilter::Warn)
         .format_timestamp_millis()
         .target(Target::Pipe(Box::new(TeeWriter {

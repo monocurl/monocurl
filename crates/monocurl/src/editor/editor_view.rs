@@ -33,6 +33,9 @@ pub struct Editor {
     dirty: Entity<bool>,
     save_dirty: Entity<bool>,
     last_disk_text: String,
+    /// the last buffer a live client pushed with `document/setText`. while the buffer still
+    /// equals it, the client's editor owns those unsaved bytes and the app does not write them
+    live_client_text: Option<String>,
     watch_tx: UnboundedSender<()>,
     _file_watcher: Option<FileWatchDebouncer>,
 
@@ -128,6 +131,7 @@ impl Editor {
             dirty,
             save_dirty,
             last_disk_text: content,
+            live_client_text: None,
             watch_tx,
             _file_watcher: file_watcher,
             _subscriptions: subscriptions,
@@ -254,6 +258,9 @@ impl Editor {
 
     fn write_to_disk(&mut self, cx: &mut App) {
         let content = self.current_text(cx);
+        if self.live_client_text.as_ref() == Some(&content) {
+            return;
+        }
         if let Some(parent) = self.path.parent()
             && let Err(err) = std::fs::create_dir_all(parent)
         {
@@ -279,6 +286,21 @@ impl Editor {
         self._file_watcher = Self::watch_file(&self.path, &self.watch_tx);
     }
 
+    /// shows a live client's unsaved buffer without saving it (see `live_client_text`)
+    pub fn set_text_from_live_client(&mut self, text: String, window: &mut Window, cx: &mut App) {
+        if text == self.last_disk_text {
+            self.live_client_text = None;
+        } else {
+            self.live_client_text = Some(text.clone());
+        }
+        self.editor.update(cx, |editor, cx| {
+            editor.replace_entire_text_from_external_reload(text, window, cx);
+        });
+        if self.live_client_text.is_some() {
+            self.dirty.update(cx, |dirty, _| *dirty = true);
+        }
+    }
+
     fn reload_from_disk_if_changed(&mut self, window: &mut Window, cx: &mut App) {
         let Ok(content) = std::fs::read_to_string(&self.path) else {
             return;
@@ -286,6 +308,9 @@ impl Editor {
 
         if content == self.last_disk_text {
             return;
+        }
+        if self.live_client_text.as_ref() == Some(&content) {
+            self.live_client_text = None;
         }
 
         if content == self.current_text(cx) {

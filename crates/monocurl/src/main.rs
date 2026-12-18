@@ -43,6 +43,7 @@ mod editor;
 mod home_view;
 mod i18n;
 mod keybindings_window;
+mod live;
 mod navbar_view;
 mod services;
 mod settings_window;
@@ -261,6 +262,7 @@ impl MonocurlLauncher {
                 Localization::init(cx);
                 AutoUpdater::init(cx);
                 Thumbnails::init(cx);
+                live::LiveHub::init(auto_update::CURRENT_VERSION, cx);
                 Self::setup_modules(cx);
                 Self::setup_global_actions(cx);
                 Self::setup_menus(cx);
@@ -270,9 +272,9 @@ impl MonocurlLauncher {
 }
 
 fn main() {
-    diagnostics::initialize();
-
     let args = env::args_os().skip(1).collect::<Vec<_>>();
+    diagnostics::initialize(!args.is_empty());
+
     if !args.is_empty() {
         process::exit(cli::run(args, auto_update::CURRENT_VERSION));
     }

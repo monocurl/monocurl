@@ -35,6 +35,7 @@ use crate::{
 
 mod actions;
 mod export;
+mod live;
 mod presentation;
 mod render;
 
@@ -285,6 +286,8 @@ pub struct DocumentView {
 
     state: DocumentState,
     services: Entity<ServiceManager>,
+    dirty: Entity<bool>,
+    live: live::LivePublisher,
     window_state: WeakEntity<WindowState>,
 
     navbar: Entity<Navbar>,

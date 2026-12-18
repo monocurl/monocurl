@@ -68,3 +68,17 @@ jobs:
         run: cargo run --release -p scene_harness --bin mcbench -- --kernel-stats -n 1 --warmup 0
         env:
           MONOCURL_ASSETS_DIR: ${{ github.workspace }}/assets
+
+  mcp:
+    name: MCP server
+    runs-on: ubuntu-22.04
+    defaults:
+      run:
+        working-directory: packages/monocurl-mcp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test

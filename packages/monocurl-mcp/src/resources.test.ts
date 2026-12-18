@@ -6,7 +6,7 @@ import { findResource, listResources, readResource } from "./resources.js";
 test("lists the split docs and stdlib resources", () => {
   const resources = listResources();
 
-  assert.equal(resources.length, 17);
+  assert.equal(resources.length, 18);
   assert.ok(
     resources.some(
       (resource) => resource.uri === "monocurl://docs/language-semantics",

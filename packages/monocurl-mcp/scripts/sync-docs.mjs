@@ -20,4 +20,5 @@ function relink(path, target, type) {
 
 mkdirSync(resolve(packageRoot, "docs"), { recursive: true });
 relink(resolve(packageRoot, "docs/std"), "../../../assets/std/std", "dir");
+relink(resolve(packageRoot, "docs/live-protocol.md"), "../../../docs/live-protocol.md", "file");
 relink(resolve(packageRoot, "icon.png"), "../../assets/img/monocurl.png", "file");

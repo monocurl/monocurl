@@ -1,9 +1,9 @@
 {
   "manifest_version": "0.3",
   "name": "monocurl-mcp",
-  "display_name": "monocurl-mcp",
-  "version": "0.2.9",
-  "description": "Docs for the Monocurl animation language, standard library, examples, and CLI usage.",
+  "display_name": "Monocurl",
+  "version": "0.4.0",
+  "description": "Check, render and live-preview Monocurl math animations, with the language and stdlib docs.",
   "author": {
     "name": "monocurl",
     "email": "43832426+enigmurl@users.noreply.github.com",
@@ -42,5 +42,31 @@
       "win32",
       "linux"
     ]
-  }
+  },
+  "tools": [
+    {
+      "name": "app_status",
+      "description": "Whether the desktop app is running and which files it has open"
+    },
+    {
+      "name": "check_scene",
+      "description": "Compile and run a scene and report errors and print output"
+    },
+    {
+      "name": "render_frame",
+      "description": "Render a frame of a scene as a PNG"
+    },
+    {
+      "name": "open_scene",
+      "description": "Open a file in the desktop app"
+    },
+    {
+      "name": "preview_text",
+      "description": "Run unsaved scene text in the desktop app"
+    },
+    {
+      "name": "control_playback",
+      "description": "Seek, play or pause in the desktop app"
+    }
+  ]
 }

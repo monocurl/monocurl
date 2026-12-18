@@ -22,12 +22,12 @@ enum ExportThreadMessage {
 }
 
 impl DocumentView {
-    fn current_document_text(&self, cx: &App) -> String {
+    pub(super) fn current_document_text(&self, cx: &App) -> String {
         let state = self.state.textual_state.read(cx);
         state.read(0..state.len())
     }
 
-    fn live_open_document_texts(&self, cx: &App) -> HashMap<PathBuf, String> {
+    pub(super) fn live_open_document_texts(&self, cx: &App) -> HashMap<PathBuf, String> {
         let Some(window_state) = self.window_state.upgrade() else {
             return HashMap::new();
         };

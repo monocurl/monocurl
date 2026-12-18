@@ -7,8 +7,9 @@ interface.
 - `monocurl ...` with command-line arguments runs the CLI path from the same
   binary.
 
-The MCP server is documentation-only. It does not validate, execute, seek, or
-render scenes. Use the `monocurl` binary for those operations.
+The MCP server's `check_scene` and `render_frame` tools use this binary headless
+when the desktop app is not running, and the app's live bridge when it is. The
+commands below are what they run; you can also call them directly.
 
 ## Finding The Binary
 
@@ -100,3 +101,22 @@ Options:
 If neither timestamp option is provided, transcript inspection seeks to the
 scene end. If only one timestamp option is provided, the missing slide or time
 defaults to `0`.
+
+## Talking To The Running App
+
+When the desktop app is open it listens on a local socket (the live bridge, see
+`monocurl://docs/live-protocol`). `monocurl live` is its command-line client:
+
+```sh
+monocurl live status                          # running apps and open files
+monocurl live diagnostics lesson.mcs --end    # errors after running the whole scene
+monocurl live diagnostics lesson.mcs --wait   # errors at the app's playhead, after it reloads the file
+monocurl live watch                           # every change as one JSON line
+monocurl live seek lesson.mcs 2 0.5           # slide 2 (slides count from 1), 0.5 s in
+monocurl live capture lesson.mcs -o frame.png --slide 2
+monocurl live call document/get '{"path": "/abs/lesson.mcs"}'
+```
+
+`diagnostics` prints `path:line:col: severity: message` and exits 1 when there
+are errors. It opens the file in a background tab if needed. Runtime errors only
+cover code the playhead has passed, so use `--end` to check a whole scene.

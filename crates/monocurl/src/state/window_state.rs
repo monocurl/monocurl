@@ -567,6 +567,39 @@ impl WindowState {
         window: &mut Window,
         cx: &mut App,
     ) {
+        self.ensure_open(path.clone(), &window_state, window, cx);
+
+        self.screen = ActiveScreen::Document(
+            self.open_documents
+                .iter()
+                .find(|doc| doc.path == path)
+                .unwrap()
+                .clone(),
+        );
+
+        self.focus_active_document(window, cx);
+        self.save();
+    }
+
+    /// opens a tab without switching to it
+    pub fn open_in_background(
+        &mut self,
+        path: PathBuf,
+        window_state: Entity<WindowState>,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        self.ensure_open(path, &window_state, window, cx);
+        self.save();
+    }
+
+    fn ensure_open(
+        &mut self,
+        path: PathBuf,
+        window_state: &Entity<WindowState>,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
         self.recently_opened.retain(|recent| recent.path != path);
         self.recently_opened
             .insert(0, RecentlyOpened { path: path.clone() });
@@ -588,17 +621,6 @@ impl WindowState {
                 workspace: DocumentWorkspaceState::default(),
             });
         }
-
-        self.screen = ActiveScreen::Document(
-            self.open_documents
-                .iter()
-                .find(|doc| doc.path == path)
-                .unwrap()
-                .clone(),
-        );
-
-        self.focus_active_document(window, cx);
-        self.save();
     }
 
     pub fn update_document_workspace(
