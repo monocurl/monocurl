@@ -1,0 +1,79 @@
+name: MCP release
+
+# push a tag `mcp-v<version>` (matching packages/monocurl-mcp/package.json) to publish the MCP
+# server to npm, attach the .mcpb bundle to a GitHub release, and update the MCP Registry entry.
+#
+# one-time setup (no secrets needed):
+# - npmjs.com -> @enigmurl/monocurl-mcp -> Settings -> Trusted Publisher: GitHub Actions,
+#   repository monocurl/monocurl, workflow mcp-release.yml
+# - the registry name io.github.monocurl/* is proven by this workflow's GitHub OIDC token
+
+on:
+  push:
+    tags: ['mcp-v*']
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Build and test only
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  id-token: write
+
+defaults:
+  run:
+    working-directory: packages/monocurl-mcp
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+
+      # trusted publishing needs npm 11.5 or newer
+      - run: npm install -g npm@latest
+
+      - name: Check the tag matches the package version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [ "${GITHUB_REF_NAME}" != "mcp-v${version}" ]; then
+            echo "tag ${GITHUB_REF_NAME} does not match package version ${version}" >&2
+            exit 1
+          fi
+
+      - run: npm ci
+      - run: npm test
+
+      - name: Pack the MCPB bundle
+        run: |
+          npx -y @anthropic-ai/mcpb validate manifest.json
+          npx -y @anthropic-ai/mcpb pack . monocurl-mcp.mcpb
+
+      - name: Publish to npm
+        if: startsWith(github.ref, 'refs/tags/')
+        run: npm publish --provenance --access public
+
+      - name: Attach the bundle to a GitHub release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" monocurl-mcp.mcpb \
+            --title "Monocurl MCP ${GITHUB_REF_NAME#mcp-v}" \
+            --notes "Install: \`npx -y @enigmurl/monocurl-mcp\` (see packages/monocurl-mcp/README.md), or open monocurl-mcp.mcpb with Claude Desktop." \
+            --latest=false
+
+      - name: Publish to the MCP Registry
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_linux_amd64.tar.gz" | tar xz mcp-publisher
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish

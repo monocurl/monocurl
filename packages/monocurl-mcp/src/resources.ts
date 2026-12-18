@@ -8,6 +8,7 @@ import debuggingPatterns from "../docs/debugging-patterns.md";
 import cheatSheet from "../docs/cheat-sheet.md";
 import stdlibDocs from "../docs/stdlib.md";
 import cliDocs from "../docs/cli.md";
+import liveProtocol from "../docs/live-protocol.md";
 import riemannRectanglesExample from "../docs/riemann-rectangles.mcs";
 import stdUtil from "../docs/std/util.mcl";
 import stdMath from "../docs/std/math.mcl";
@@ -15,12 +16,6 @@ import stdColor from "../docs/std/color.mcl";
 import stdMesh from "../docs/std/mesh.mcl";
 import stdAnim from "../docs/std/anim.mcl";
 import stdScene from "../docs/std/scene.mcl";
-
-export const SERVER_NAME = "monocurl-mcp";
-export const SERVER_TITLE = "Monocurl Documentation";
-export const SERVER_VERSION = "0.2.9";
-export const SERVER_INSTRUCTIONS =
-  "Use resources/list and resources/read to load split Monocurl authoring context, stdlib documentation, CLI invocation guidance, and raw stdlib wrapper sources. Validation and execution should be handled outside this documentation server with the monocurl binary.";
 
 type ResourceDefinition = {
   uri: string;
@@ -136,6 +131,15 @@ const RESOURCE_DEFINITIONS: readonly ResourceDefinition[] = [
       "How to launch the shared GUI/CLI binary and run image, video, and transcript commands.",
     mimeType: "text/markdown",
     text: cliDocs,
+  },
+  {
+    uri: "monocurl://docs/live-protocol",
+    name: "live-protocol",
+    title: "Live Bridge Protocol",
+    description:
+      "The local JSON-RPC socket of the running desktop app: subscribe to diagnostics, print output and playback, push unsaved buffers, seek, capture frames. Read when writing an editor plugin, language server or script that talks to the app.",
+    mimeType: "text/markdown",
+    text: liveProtocol,
   },
   {
     uri: "monocurl://examples/riemann-rectangles",
